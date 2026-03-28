@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>My Account — SmartSpend</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/nav :: sidebar(activePage='account')}"></div>
+
+    <div class="main">
+        <div class="topbar">
+            <span class="topbar-title">👤 My Account</span>
+        </div>
+
+        <div class="page-content">
+            <div style="max-width:520px; margin:0 auto;">
+
+                <!-- Flash messages -->
+                <div th:if="${success}" class="alert alert-success" data-auto-dismiss>✅ <span th:text="${success}"></span></div>
+                <div th:if="${error}" class="alert alert-danger" data-auto-dismiss>⚠️ <span th:text="${error}"></span></div>
+
+                <!-- Account Info -->
+                <div class="card" style="margin-bottom:20px;">
+                    <div class="card-header">
+                        <span class="card-title">Account Information</span>
+                    </div>
+                    <div class="card-body">
+                        <div style="display:flex; flex-direction:column; gap:16px;">
+
+                            <div style="display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid #f3f4f6;">
+                                <span style="font-size:13px; color:#6b7280; font-weight:500;">Email</span>
+                                <span style="font-weight:600;" th:text="${user.email}"></span>
+                            </div>
+
+                            <div style="display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid #f3f4f6;">
+                                <span style="font-size:13px; color:#6b7280; font-weight:500;">Role</span>
+                                <span class="badge"
+                                      th:classappend="${user.role.name() == 'ADMIN'} ? 'badge-warning' : ''"
+                                      th:text="${user.role.name()}"></span>
+                            </div>
+
+                            <div style="display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid #f3f4f6;">
+                                <span style="font-size:13px; color:#6b7280; font-weight:500;">Email Verified</span>
+                                <span th:if="${user.verified}" style="color:#16a34a; font-weight:600;">✅ Verified</span>
+                                <span th:if="${!user.verified}" style="color:#dc2626; font-weight:600;">❌ Not Verified</span>
+                            </div>
+
+                            <div style="display:flex; justify-content:space-between; padding:12px 0;">
+                                <span style="font-size:13px; color:#6b7280; font-weight:500;">Member Since</span>
+                                <span th:text="${#temporals.format(user.createdAt, 'dd MMM yyyy')}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Links -->
+                <div class="card" style="margin-bottom:20px;">
+                    <div class="card-header">
+                        <span class="card-title">Quick Actions</span>
+                    </div>
+                    <div class="card-body" style="display:flex; flex-direction:column; gap:10px;">
+                        <a th:href="@{/expenses/export}" class="btn btn-outline btn-block">
+                            ⬇️ Export My Expenses as CSV
+                        </a>
+                        <a th:href="@{/insights}" class="btn btn-outline btn-block">
+                            🤖 View AI Insights
+                        </a>
+                        <a th:href="@{/logout}" class="btn btn-outline btn-block"
+                           onclick="return confirm('Log out?')">
+                            🚪 Logout
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Danger Zone -->
+                <div class="card" style="border-color:#fecaca;">
+                    <div class="card-header" style="background:#fef2f2; border-color:#fecaca;">
+                        <span class="card-title" style="color:#dc2626;">⚠️ Danger Zone</span>
+                    </div>
+                    <div class="card-body">
+                        <p style="font-size:13px; color:#374151; margin-bottom:16px;">
+                            Deleting your account will permanently remove <strong>all your expenses,
+                            budgets, categories, and AI insights</strong>. This action cannot be undone.
+                        </p>
+                        <form th:action="@{/account/delete}" method="post">
+                            <button type="submit" class="btn btn-danger btn-block"
+                                    onclick="return confirm('⚠️ PERMANENTLY DELETE your account and ALL your data?\n\nThis cannot be undone!')">
+                                🗑️ Delete My Account
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+<script th:src="@{/js/charts.js}"></script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Budgets — SmartSpend</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/nav :: sidebar(activePage='budget')}"></div>
+
+    <div class="main">
+        <div class="topbar">
+            <span class="topbar-title">🎯 Budget Goals</span>
+            <!-- Month picker -->
+            <form method="get" th:action="@{/budget}" style="display:flex; align-items:center; gap:8px;">
+                <label style="font-size:13px; color:#6b7280;">Month:</label>
+                <input type="month" name="month" th:value="${currentMonth}"
+                       class="form-control" style="width:160px; padding:6px 10px;"
+                       onchange="this.form.submit()"/>
+            </form>
+        </div>
+
+        <div class="page-content">
+            <!-- Flash messages -->
+            <div th:if="${success}" class="alert alert-success" data-auto-dismiss>✅ <span th:text="${success}"></span></div>
+            <div th:if="${error}" class="alert alert-danger" data-auto-dismiss>⚠️ <span th:text="${error}"></span></div>
+
+            <div class="grid-2" style="gap:24px; align-items:start;">
+
+                <!-- ── Left: Set Budget Form ── -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">➕ Set a Budget</span>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/budget/set}" th:object="${budgetRequest}" method="post">
+
+                            <div class="form-group">
+                                <label class="form-label">Month</label>
+                                <input type="month" th:field="*{month}"
+                                       class="form-control"
+                                       th:value="${currentMonth}"/>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Category</label>
+                                <select th:field="*{categoryId}" class="form-control">
+                                    <option value="">— Overall Monthly Budget —</option>
+                                    <option th:each="cat : ${categories}"
+                                            th:value="${cat.id}"
+                                            th:text="${cat.name}"></option>
+                                </select>
+                                <p style="font-size:12px; color:#9ca3af; margin-top:4px;">
+                                    Leave as "Overall" to set a total monthly limit.
+                                </p>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Budget Amount (₹)</label>
+                                <input type="number" th:field="*{amount}"
+                                       class="form-control"
+                                       th:classappend="${#fields.hasErrors('amount')} ? 'is-invalid' : ''"
+                                       placeholder="e.g. 15000" step="1" min="1"/>
+                                <div th:if="${#fields.hasErrors('amount')}" class="invalid-feedback"
+                                     th:errors="*{amount}"></div>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-block">
+                                💾 Save Budget
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- ── Right: Budget Progress ── -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">📊 Budget Progress — <span th:text="${currentMonth}"></span></span>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${budgets.isEmpty()}" class="empty-state" style="padding:32px 0;">
+                            <div class="icon">🎯</div>
+                            <p>No budgets set for this month.</p>
+                            <p style="font-size:12px; margin-top:6px;">Use the form to set your first budget!</p>
+                        </div>
+
+                        <div th:each="budget : ${budgets}" class="budget-item">
+                            <div class="budget-header">
+                                <span class="budget-name" th:text="${budget.categoryName}"></span>
+                                <div style="display:flex; align-items:center; gap:8px;">
+                                    <span class="budget-amounts">
+                                        ₹<span th:text="${#numbers.formatDecimal(budget.spent, 1, 'COMMA', 0, 'POINT')}"></span>
+                                        /
+                                        ₹<span th:text="${#numbers.formatDecimal(budget.amount, 1, 'COMMA', 0, 'POINT')}"></span>
+                                    </span>
+                                    <!-- Over budget badge -->
+                                    <span th:if="${budget.spent > budget.amount}"
+                                          class="badge badge-danger">Over!</span>
+                                    <!-- Under budget badge -->
+                                    <span th:if="${budget.percentage >= 80 and budget.spent <= budget.amount}"
+                                          class="badge badge-warning">Near limit</span>
+                                    <!-- Delete -->
+                                    <form th:action="@{/budget/delete/{id}(id=${budget.id})}"
+                                          method="post" style="display:inline;">
+                                        <button type="submit" class="btn btn-sm"
+                                                style="color:#dc2626; background:none; border:none; cursor:pointer;"
+                                                onclick="return confirm('Remove this budget?')">✕</button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <!-- Progress bar -->
+                            <div class="progress">
+                                <div class="progress-bar"
+                                     th:classappend="${budget.spent > budget.amount} ? 'danger' : (${budget.percentage >= 80} ? 'warning' : '')"
+                                     th:style="'width: ' + ${budget.percentage} + '%'"></div>
+                            </div>
+
+                            <!-- % label -->
+                            <div style="font-size:11px; color:#9ca3af; margin-top:3px;">
+                                <span th:text="${#numbers.formatDecimal(budget.percentage, 1, 0)}"></span>% used
+                                <span th:if="${budget.spent <= budget.amount}">
+                                    · ₹<span th:text="${#numbers.formatDecimal(budget.amount - budget.spent, 1, 'COMMA', 0, 'POINT')}"></span> remaining
+                                </span>
+                                <span th:if="${budget.spent > budget.amount}" style="color:#dc2626;">
+                                    · Over by ₹<span th:text="${#numbers.formatDecimal(budget.spent - budget.amount, 1, 'COMMA', 0, 'POINT')}"></span>
+                                </span>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script th:src="@{/js/charts.js}"></script>
+</body>
+</html>

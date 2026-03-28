@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Dashboard — SmartSpend</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+    <!-- Chart.js loaded from CDN — no install needed -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div class="layout">
+
+    <!-- Sidebar -->
+    <div th:replace="~{fragments/nav :: sidebar(activePage='dashboard')}"></div>
+
+    <!-- Main Content -->
+    <div class="main">
+        <div class="topbar">
+            <span class="topbar-title">Dashboard</span>
+            <div class="topbar-user">
+                <span>👋 Welcome back, <strong sec:authentication="name">User</strong></span>
+                <a th:href="@{/expenses/export}" class="btn btn-outline btn-sm">⬇ Export CSV</a>
+            </div>
+        </div>
+
+        <div class="page-content">
+
+            <!-- Flash messages -->
+            <div th:if="${success}" class="alert alert-success" data-auto-dismiss>
+                ✅ <span th:text="${success}"></span>
+            </div>
+
+            <!-- ── Stats Row ── -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">This Month</div>
+                    <div class="stat-value" id="stat-this-month">₹0</div>
+                    <div class="stat-sub">Total spending</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Transactions</div>
+                    <div class="stat-value" th:text="${recentExpenses.size()}">0</div>
+                    <div class="stat-sub">Recent entries shown</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">AI Insights</div>
+                    <div class="stat-value">
+                        <span th:if="${latestInsight != null}">✅</span>
+                        <span th:if="${latestInsight == null}">—</span>
+                    </div>
+                    <div class="stat-sub">
+                        <span th:if="${latestInsight != null}"
+                              th:text="${#temporals.format(latestInsight.generatedAt, 'dd MMM yyyy')}"></span>
+                        <span th:if="${latestInsight == null}">No insight yet</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Quick Actions</div>
+                    <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+                        <a th:href="@{/expenses}" class="btn btn-primary btn-sm">+ Add Expense</a>
+                        <a th:href="@{/insights}" class="btn btn-outline btn-sm">🤖 Get Insights</a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Monthly Bar Chart + AI Insight ── -->
+            <div class="grid-2" style="margin-bottom:24px;">
+
+                <!-- Bar Chart -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">📈 Last 6 Months Spending</span>
+                    </div>
+                    <div class="card-body" style="height:240px; position:relative;">
+                        <canvas id="monthlyChart"></canvas>
+                        <div th:if="${monthlyTotals.isEmpty()}"
+                             class="empty-state" style="position:absolute;top:0;left:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+                            <div class="icon">📊</div>
+                            <p>No data yet. Add your first expense!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Latest AI Insight -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">🤖 Latest AI Insight</span>
+                        <a th:href="@{/insights}" class="btn btn-outline btn-sm">View All</a>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${latestInsight != null}" class="insight-card">
+                            <div class="insight-content"
+                                 th:text="${#strings.abbreviate(latestInsight.content, 400)}"></div>
+                            <div class="insight-meta">
+                                Generated: <span th:text="${#temporals.format(latestInsight.generatedAt, 'dd MMM yyyy, HH:mm')}"></span>
+                                · <span th:text="${latestInsight.triggerType}"></span>
+                            </div>
+                        </div>
+                        <div th:if="${latestInsight == null}" class="empty-state">
+                            <div class="icon">🤖</div>
+                            <p>No insights yet.</p>
+                            <a th:href="@{/insights}" class="btn btn-primary btn-sm" style="margin-top:12px;">
+                                Generate First Insight
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Recent Transactions ── -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">🧾 Recent Transactions</span>
+                    <a th:href="@{/expenses}" class="btn btn-outline btn-sm">View All</a>
+                </div>
+                <div th:if="${recentExpenses.isEmpty()}" class="empty-state" style="padding:32px;">
+                    <div class="icon">💸</div>
+                    <p>No expenses yet. <a th:href="@{/expenses}">Add your first one!</a></p>
+                </div>
+                <div th:if="${!recentExpenses.isEmpty()}" class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Category</th>
+                                <th>Description</th>
+                                <th class="text-right">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="expense : ${recentExpenses}">
+                                <td th:text="${#temporals.format(expense.date, 'dd MMM yyyy')}"
+                                    style="color:#6b7280; font-size:13px;"></td>
+                                <td>
+                                    <span class="badge" th:text="${expense.category.name}"></span>
+                                </td>
+                                <td th:text="${expense.description != null ? expense.description : '—'}"
+                                    style="color:#6b7280;"></td>
+                                <td class="text-right font-bold"
+                                    th:text="${'₹' + #numbers.formatDecimal(expense.amount, 1, 'COMMA', 2, 'POINT')}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div><!-- /page-content -->
+    </div><!-- /main -->
+</div><!-- /layout -->
+
+<script th:src="@{/js/charts.js}"></script>
+<script th:inline="javascript">
+    /*<![CDATA[*/
+
+    // Monthly chart data — injected from the controller via Thymeleaf
+    const monthlyTotals = /*[[${monthlyTotals}]]*/ [];
+
+    // Month name lookup
+    const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+    const labels = [];
+    const data   = [];
+    let thisMonthTotal = 0;
+
+    const now = new Date();
+
+    monthlyTotals.forEach(function(row) {
+        // row[0] = year (int), row[1] = month (1-12), row[2] = total (BigDecimal → number)
+        const year  = row[0];
+        const month = row[1];
+        const total = parseFloat(row[2]);
+
+        labels.push(MONTH_NAMES[month - 1] + ' ' + year);
+        data.push(total);
+
+        if (year === now.getFullYear() && month === (now.getMonth() + 1)) {
+            thisMonthTotal = total;
+        }
+    });
+
+    // Update the "This Month" stat
+    document.getElementById('stat-this-month').textContent =
+        '₹' + thisMonthTotal.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    // Render bar chart
+    if (labels.length > 0) {
+        renderMonthlyChart('monthlyChart', labels, data);
+    }
+    /*]]>*/
+</script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Expenses — SmartSpend</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/nav :: sidebar(activePage='expenses')}"></div>
+
+    <div class="main">
+        <div class="topbar">
+            <span class="topbar-title">💸 Expenses</span>
+            <div class="topbar-user">
+                <a th:href="@{/expenses/export}" class="btn btn-outline btn-sm">⬇ Export CSV</a>
+                <a th:href="@{/expenses/import}" class="btn btn-outline btn-sm">📂 Import CSV</a>
+            </div>
+        </div>
+
+        <div class="page-content">
+
+            <!-- Flash messages -->
+            <div th:if="${success}" class="alert alert-success" data-auto-dismiss>✅ <span th:text="${success}"></span></div>
+            <div th:if="${error}" class="alert alert-danger" data-auto-dismiss>⚠️ <span th:text="${error}"></span></div>
+
+            <div class="grid-2" style="gap:24px; align-items:start;">
+
+                <!-- ── Left: Add Expense Form ── -->
+                <div>
+                    <div class="card" style="margin-bottom:20px;">
+                        <div class="card-header">
+                            <span class="card-title">➕ Add Expense</span>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/expenses/add}" th:object="${expenseRequest}" method="post">
+
+                                <div class="form-group">
+                                    <label class="form-label">Amount (₹)</label>
+                                    <input type="number" th:field="*{amount}"
+                                           class="form-control"
+                                           th:classappend="${#fields.hasErrors('amount')} ? 'is-invalid' : ''"
+                                           placeholder="0.00" step="0.01" min="0.01"/>
+                                    <div th:if="${#fields.hasErrors('amount')}" class="invalid-feedback"
+                                         th:errors="*{amount}"></div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Category</label>
+                                    <select th:field="*{categoryId}" class="form-control"
+                                            th:classappend="${#fields.hasErrors('categoryId')} ? 'is-invalid' : ''">
+                                        <option value="">— Select category —</option>
+                                        <option th:each="cat : ${categories}"
+                                                th:value="${cat.id}"
+                                                th:text="${cat.name}"></option>
+                                    </select>
+                                    <div th:if="${#fields.hasErrors('categoryId')}" class="invalid-feedback"
+                                         th:errors="*{categoryId}"></div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Date</label>
+                                    <input type="date" th:field="*{date}"
+                                           class="form-control"
+                                           th:classappend="${#fields.hasErrors('date')} ? 'is-invalid' : ''"/>
+                                    <div th:if="${#fields.hasErrors('date')}" class="invalid-feedback"
+                                         th:errors="*{date}"></div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label class="form-label">Description <span style="color:#9ca3af;">(optional)</span></label>
+                                    <input type="text" th:field="*{description}"
+                                           class="form-control" placeholder="e.g. Lunch at restaurant"/>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary btn-block">Add Expense</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- ── Custom Categories ── -->
+                    <div class="card">
+                        <div class="card-header">
+                            <span class="card-title">🏷️ My Custom Categories</span>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/expenses/categories/add}" method="post"
+                                  style="display:flex; gap:8px; margin-bottom:12px;">
+                                <input type="text" name="name" class="form-control"
+                                       placeholder="New category name" maxlength="50" required/>
+                                <button type="submit" class="btn btn-outline" style="white-space:nowrap;">+ Add</button>
+                            </form>
+
+                            <div th:if="${userCategories.isEmpty()}"
+                                 style="font-size:13px; color:#9ca3af; padding:8px 0;">
+                                No custom categories yet.
+                            </div>
+
+                            <div th:each="cat : ${userCategories}"
+                                 style="display:flex; justify-content:space-between; align-items:center;
+                                        padding:6px 0; border-bottom:1px solid #f3f4f6;">
+                                <span class="badge" th:text="${cat.name}"></span>
+                                <form th:action="@{/expenses/categories/delete/{id}(id=${cat.id})}"
+                                      method="post" style="display:inline;">
+                                    <button type="submit" class="btn btn-sm"
+                                            style="color:#dc2626; background:none; border:none; cursor:pointer; padding:2px 6px;"
+                                            onclick="return confirm('Delete this category?')">✕</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Right: Expenses Table ── -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">All Expenses</span>
+                        <span style="font-size:12px; color:#9ca3af;"
+                              th:text="${expenses.size() + ' records'}"></span>
+                    </div>
+
+                    <div th:if="${expenses.isEmpty()}" class="empty-state" style="padding:48px 24px;">
+                        <div class="icon">💸</div>
+                        <p>No expenses yet. Add one using the form!</p>
+                    </div>
+
+                    <div th:if="${!expenses.isEmpty()}" class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Category</th>
+                                    <th>Description</th>
+                                    <th class="text-right">Amount</th>
+                                    <th class="text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="expense : ${expenses}">
+                                    <td style="font-size:13px; color:#6b7280;"
+                                        th:text="${#temporals.format(expense.date, 'dd MMM yyyy')}"></td>
+                                    <td><span class="badge" th:text="${expense.category.name}"></span></td>
+                                    <td style="color:#6b7280; font-size:13px; max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
+                                        th:text="${expense.description != null ? expense.description : '—'}"></td>
+                                    <td class="text-right font-bold"
+                                        th:text="${'₹' + #numbers.formatDecimal(expense.amount, 1, 'COMMA', 2, 'POINT')}"></td>
+                                    <td class="text-right">
+                                        <div style="display:flex; gap:4px; justify-content:flex-end;">
+                                            <a th:href="@{/expenses/edit/{id}(id=${expense.id})}"
+                                               class="btn btn-outline btn-sm">✏️ Edit</a>
+                                            <form th:action="@{/expenses/delete/{id}(id=${expense.id})}"
+                                                  method="post" style="display:inline;">
+                                                <button type="submit" class="btn btn-sm"
+                                                        style="background:#fef2f2; color:#dc2626; border:1px solid #fecaca;"
+                                                        onclick="return confirmDelete('Delete this expense?')">
+                                                    🗑️
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script th:src="@{/js/charts.js}"></script>
+<script>
+    // Set today's date as default in the date field
+    document.addEventListener('DOMContentLoaded', function() {
+        const dateInput = document.querySelector('input[type="date"]');
+        if (dateInput && !dateInput.value) {
+            dateInput.valueAsDate = new Date();
+        }
+    });
+</script>
+</body>
+</html>

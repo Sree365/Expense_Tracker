@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security" lang="en">
+
+<!--
+    nav.html — Reusable sidebar navigation fragment.
+
+    Every authenticated page includes this with:
+        <div th:replace="~{fragments/nav :: sidebar(activePage='dashboard')}"></div>
+
+    The activePage variable highlights the current page in the nav.
+-->
+
+<div th:fragment="sidebar(activePage)">
+    <aside class="sidebar">
+        <div class="sidebar-logo">
+            💰 SmartSpend
+        </div>
+
+        <nav class="sidebar-nav">
+            <a th:href="@{/dashboard}"
+               th:classappend="${activePage == 'dashboard'} ? 'active' : ''"
+               class="nav-item">
+                <span class="icon">📊</span> Dashboard
+            </a>
+            <a th:href="@{/expenses}"
+               th:classappend="${activePage == 'expenses'} ? 'active' : ''"
+               class="nav-item">
+                <span class="icon">💸</span> Expenses
+            </a>
+            <a th:href="@{/expenses/import}"
+               th:classappend="${activePage == 'import'} ? 'active' : ''"
+               class="nav-item">
+                <span class="icon">📂</span> Import CSV
+            </a>
+            <a th:href="@{/budget}"
+               th:classappend="${activePage == 'budget'} ? 'active' : ''"
+               class="nav-item">
+                <span class="icon">🎯</span> Budgets
+            </a>
+            <a th:href="@{/insights}"
+               th:classappend="${activePage == 'insights'} ? 'active' : ''"
+               class="nav-item">
+                <span class="icon">🤖</span> AI Insights
+            </a>
+
+            <!-- Admin only -->
+            <div sec:authorize="hasRole('ADMIN')" style="margin-top:8px; border-top:1px solid #e5e7eb; padding-top:8px;">
+                <a th:href="@{/admin}"
+                   th:classappend="${activePage == 'admin'} ? 'active' : ''"
+                   class="nav-item">
+                    <span class="icon">🛡️</span> Admin Panel
+                </a>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a th:href="@{/account}"
+               th:classappend="${activePage == 'account'} ? 'active' : ''"
+               class="nav-item" style="padding:8px 0; font-size:13px;">
+                <span class="icon">👤</span> My Account
+            </a>
+            <a th:href="@{/logout}" class="nav-item"
+               style="padding:8px 0; font-size:13px; color:#dc2626;"
+               onclick="return confirm('Log out of SmartSpend?')">
+                <span class="icon">🚪</span> Logout
+            </a>
+        </div>
+    </aside>
+</div>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Import CSV — SmartSpend</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div class="layout">
+    <div th:replace="~{fragments/nav :: sidebar(activePage='import')}"></div>
+
+    <div class="main">
+        <div class="topbar">
+            <span class="topbar-title">📂 Import CSV</span>
+            <a th:href="@{/expenses}" class="btn btn-outline btn-sm">← Back to Expenses</a>
+        </div>
+
+        <div class="page-content">
+            <div style="max-width:600px; margin:0 auto;">
+
+                <!-- Flash messages -->
+                <div th:if="${error}" class="alert alert-danger" data-auto-dismiss>
+                    ⚠️ <span th:text="${error}"></span>
+                </div>
+
+                <!-- Import results -->
+                <div th:if="${importResults}" class="card" style="margin-bottom:20px;">
+                    <div class="card-header">
+                        <span class="card-title">Import Results</span>
+                    </div>
+                    <div class="card-body">
+                        <div th:each="result : ${importResults}"
+                             th:text="${result}"
+                             style="font-size:13px; padding:4px 0; border-bottom:1px solid #f3f4f6; font-family:monospace;"></div>
+                    </div>
+                </div>
+
+                <!-- Upload Card -->
+                <div class="card" style="margin-bottom:20px;">
+                    <div class="card-header">
+                        <span class="card-title">Upload CSV File</span>
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/expenses/import}" method="post"
+                              enctype="multipart/form-data">
+
+                            <div class="form-group">
+                                <label class="form-label">Select CSV File</label>
+                                <input type="file" name="file" accept=".csv"
+                                       class="form-control" required/>
+                                <p style="font-size:12px; color:#9ca3af; margin-top:4px;">
+                                    Only .csv files are accepted.
+                                </p>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary btn-block">
+                                📤 Upload &amp; Import
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- CSV Format Guide -->
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-title">📋 CSV Format Guide</span>
+                    </div>
+                    <div class="card-body">
+                        <p style="font-size:13px; color:#374151; margin-bottom:12px;">
+                            Your CSV file must have the following header row and columns:
+                        </p>
+
+                        <div style="background:#f9fafb; border:1px solid #e5e7eb; border-radius:6px;
+                                    padding:14px; font-family:monospace; font-size:13px; margin-bottom:16px;">
+                            <div style="color:#6b7280; margin-bottom:6px;">date,amount,category,description</div>
+                            <div>2025-03-01,500.00,Food,Lunch at restaurant</div>
+                            <div>2025-03-02,1200.00,Transport,Monthly bus pass</div>
+                            <div>2025-03-05,200.00,Health,Medicine</div>
+                            <div>2025-03-10,5000.00,Rent,March rent payment</div>
+                        </div>
+
+                        <div class="alert alert-warning" style="margin-bottom:0;">
+                            <div>
+                                <strong>Important rules:</strong>
+                                <ul style="margin-top:8px; padding-left:20px; font-size:13px; line-height:1.8;">
+                                    <li><strong>date</strong> must be in <code>YYYY-MM-DD</code> format</li>
+                                    <li><strong>amount</strong> must be a number (e.g. <code>500.00</code> or <code>500</code>)</li>
+                                    <li><strong>category</strong> must match an existing category name exactly (case-insensitive)</li>
+                                    <li><strong>description</strong> is optional but the column must exist</li>
+                                    <li>The first row must be the header row as shown above</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <p style="font-size:13px; color:#6b7280; margin-top:12px;">
+                            Available categories:
+                            <strong>Food, Transport, Rent, Entertainment, Health, Shopping, Utilities, Other</strong>
+                            — plus any custom categories you've created.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+<script th:src="@{/js/charts.js}"></script>
+</body>
+</html>
